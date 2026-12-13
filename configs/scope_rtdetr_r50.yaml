@@ -1,0 +1,78 @@
+# SCOPE on RT-DETR-R50: every value the paper states, with the paper section, equation or table.
+# Keys marked "implementation detail (not stated in the paper)" are choices of this code.
+
+projection:
+  in_dim: 256          # D_z: decoder width of public RT-DETR-R50; implementation detail (not stated in the paper)
+  hidden_dim: 512      # D_h, Sec. 6.3
+  out_dim: 256         # D, Sec. 6.3
+  bias: false          # Eq. (13) has no bias term
+
+scoc:
+  lambda_b: 2.0        # Sec. 6.3
+  lambda_g: 0.5        # Sec. 6.3
+  lambda_s: 0.5        # Sec. 6.3
+  alpha: 1.0           # Sec. 6.3
+  tau: 0.1             # Sec. 6.3
+  tau_obj: 0.05        # Sec. 6.3, rule in Sec. 4.3.1
+  normalize: count     # Sec. 4.3.3: 1/|O_p|
+  objectness_gate: online    # when the objectness rule of Sec. 4.3.1 is evaluated: online | warmup | off
+  infonce_symmetric: false   # implementation detail (not stated in the paper); Eq. (18) is day->night
+  use_pred: true
+  use_feat: true
+
+validity:
+  tau_geom: 0.7                      # Sec. 4.4
+  b: [1.0, 1.0, 1.0, 1.5, 1.5]       # Sec. 4.4
+  gate: product                      # Eq. (22)
+  crop_size: 224                     # Sec. 4.4
+  under_exposure_threshold: 0.10     # implementation detail (not stated in the paper)
+  over_exposure_threshold: 0.90      # implementation detail (not stated in the paper)
+  normalize_cues: [true, true, true, true, true]   # Sec. 4.4 (which cues: not stated in the paper)
+  hard_threshold: null               # Sec. 6.9.3 ablation uses 0.5
+
+cpp:
+  num_classes: 3       # Sec. 6.1.1
+  num_scales: 3        # Sec. 4.5
+  momentum: 0.99       # Sec. 4.5, Sec. 6.3
+  delta: 0.5           # Sec. 6.3
+  beta: 0.3            # Sec. 6.3
+  t_freeze: 500        # Sec. 6.3
+  init_eps: 1.0e-6     # implementation detail (not stated in the paper; value of epsilon in Eq. (27))
+  sparse_min_count: 5  # implementation detail (not stated in the paper; "sparse bins" of Sec. 4.5)
+
+objective:
+  lambda1: 0.5         # Sec. 4.6
+  lambda2: 0.05        # Sec. 4.6
+
+schedule:
+  warmup_epochs: 20            # E_1, Sec. 6.3
+  joint_epochs: 40             # E_2, Sec. 6.3
+  stream_ratio: [4, 4, 1]      # Sec. 6.3; per GPU 4 day + 4 night + 1 pair
+  num_gpus: 8                  # Sec. 6.3
+  image_size: 640              # Sec. 6.3
+  lr: 1.0e-4                   # Sec. 6.3
+  lr_backbone: 1.0e-5          # Sec. 6.3
+  weight_decay: 1.0e-4         # Sec. 6.3
+  lr_warmup_iters: 2000        # Sec. 6.3
+  grad_clip_norm: 0.1          # Sec. 6.3
+  weight_ema_decay: 0.9999     # Sec. 6.3
+  weight_ema_warmups: 2000     # implementation detail (not stated in the paper; public RT-DETR ModelEMA ramp)
+  mixed_precision: true        # Sec. 6.3
+  seeds: [0, 1, 2]             # Sec. 6.3
+  num_queries: 300             # Sec. 6.3
+
+pdc:
+  weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]   # Sec. 5.1
+  tau_obj: 0.05                # Sec. 5.1
+  clip: 1.0                    # Eq. (34)
+  divergence: skl              # Eq. (34)
+  matching: hungarian          # Sec. 5.1
+  box_overlap_min_iou: 0.5     # Appendix C.5
+
+screening:
+  box_iou_threshold: 0.85            # Sec. 6.1.1
+  night_likelihood_threshold: 0.7    # Sec. 6.1.1
+  top_k: 200                         # Sec. 6.1.1
+  night_prompt: "a traffic surveillance photo at night"        # Sec. 6.1.1
+  day_prompt: "a traffic surveillance photo in the daytime"    # Sec. 6.1.1
+  clip_logit_scale: 100.0            # implementation detail (not stated in the paper)
